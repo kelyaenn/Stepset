@@ -44,6 +44,27 @@ final class StepsetUITests: XCTestCase {
         app.buttons["Finish workout"].tap()
         XCTAssertTrue(app.staticTexts["Timeline"].waitForExistence(timeout: 5))
         snapshot("workout")
+
+        let workout = app.staticTexts["Push · Push Pull Legs"].firstMatch
+        // Back in the list, a tap opens a workout, the same one again included.
+        for _ in 0..<2 {
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 3))
+            workout.tap()
+            XCTAssertTrue(app.staticTexts["Timeline"].waitForExistence(timeout: 3))
+        }
+
+        // In selection mode, it selects.
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Select"].tap()
+        // The row is a button there, which hides its texts.
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Push · Push Pull Legs'")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["1 selected"].waitForExistence(timeout: 3))
+        snapshot("selection")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(workout.waitForExistence(timeout: 3))
+        workout.tap()
+        XCTAssertTrue(app.staticTexts["Timeline"].waitForExistence(timeout: 3))
     }
 
     func testFreeSessionBecomesAProgram() {

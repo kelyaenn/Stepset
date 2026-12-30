@@ -6,7 +6,7 @@ struct HistoryView: View {
     @Query(filter: #Predicate<WorkoutRecord> { $0.finishedAt != nil }, sort: \.startedAt, order: .reverse)
     private var workouts: [WorkoutRecord]
 
-    @State private var editMode = EditMode.inactive
+    @State private var isSelecting = false
     @State private var selection: Set<WorkoutRecord> = []
     @State private var isSharing = false
 
@@ -25,11 +25,11 @@ struct HistoryView: View {
     var body: some View {
         @Bindable var router = router
         NavigationStack(path: $router.historyPath) {
-            List(selection: $selection) {
+            List {
                 ForEach(months) { month in
                     Section {
                         ForEach(month.workouts) { workout in
-                            NavigationLink(value: workout) { WorkoutRow(workout: workout) }.tag(workout)
+                            row(workout)
                         }
                     } header: {
                         Text(month.id.formatted(.dateTime.month(.wide).year()).localizedCapitalized)
@@ -43,17 +43,41 @@ struct HistoryView: View {
                     )
                 }
             }
-            .navigationTitle(editMode.isEditing && !selection.isEmpty ? .historySelected(selection.count) : .navHistory)
+            .navigationTitle(isSelecting && !selection.isEmpty ? .historySelected(selection.count) : .navHistory)
             .navigationDestination(for: WorkoutRecord.self) { WorkoutDetailView(record: $0) }
             .toolbar { toolbar }
-            .environment(\.editMode, $editMode)
             .sheet(isPresented: $isSharing) { HistoryExportSheet(workouts: workouts) }
+        }
+    }
+
+    /// Not the list's own selection: it takes over the taps meant for the links.
+    @ViewBuilder
+    private func row(_ workout: WorkoutRecord) -> some View {
+        if isSelecting {
+            let isSelected = selection.contains(workout)
+            Button {
+                selection.formSymmetricDifference([workout])
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                        .accessibilityHidden(true)
+                    WorkoutRow(workout: workout)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+        } else {
+            NavigationLink(value: workout) { WorkoutRow(workout: workout) }
         }
     }
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        if editMode.isEditing {
+        if isSelecting {
             ToolbarItem(placement: .cancellationAction) {
                 ShareLink(file: .history(workouts.filter(selection.contains))) {
                     Label(.shareHistory, systemImage: "square.and.arrow.up")
@@ -71,9 +95,9 @@ struct HistoryView: View {
         }
     }
 
-    private func setSelecting(_ isSelecting: Bool) {
+    private func setSelecting(_ isOn: Bool) {
         selection = []
-        withAnimation { editMode = isSelecting ? .active : .inactive }
+        withAnimation { isSelecting = isOn }
     }
 }
 
