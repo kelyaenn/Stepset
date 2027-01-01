@@ -2,18 +2,12 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-@main
-struct StepsetWidgets: WidgetBundle {
-    var body: some Widget {
-        WorkoutLiveActivity()
-    }
-}
-
 struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
             LockScreenView(sessionName: context.attributes.sessionName, state: context.state, restIsOver: context.isStale)
                 .padding()
+                .tint(.accent)
         } dynamicIsland: { context in
             let state = context.state
             return DynamicIsland {
@@ -28,10 +22,10 @@ struct WorkoutLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Actions(state: state)
+                    Actions(state: state).tint(.accent)
                 }
             } compactLeading: {
-                Image(systemName: state.rest == nil ? "dumbbell.fill" : "timer").foregroundStyle(.tint)
+                Image(systemName: state.rest == nil ? "dumbbell.fill" : "timer").foregroundStyle(.accent)
             } compactTrailing: {
                 if let rest = state.rest {
                     RestClock(rest: rest)
@@ -39,7 +33,7 @@ struct WorkoutLiveActivity: Widget {
                     Text(state.target).font(.caption).lineLimit(1)
                 }
             } minimal: {
-                Image(systemName: state.rest == nil ? "dumbbell.fill" : "timer").foregroundStyle(.tint)
+                Image(systemName: state.rest == nil ? "dumbbell.fill" : "timer").foregroundStyle(.accent)
             }
         }
     }
@@ -67,7 +61,7 @@ private struct LockScreenView: View {
     }
 }
 
-private struct Headline: View {
+struct Headline: View {
     let state: WorkoutActivityAttributes.ContentState
     let restIsOver: Bool
 
@@ -87,7 +81,7 @@ private struct Headline: View {
 }
 
 /// Counts down to the end of rest then up from it, by itself, without the app running.
-private struct RestClock: View {
+struct RestClock: View {
     let rest: ClosedRange<Date>
 
     var body: some View {
@@ -97,7 +91,7 @@ private struct RestClock: View {
             .lineLimit(1)
             .monospacedDigit()
             .multilineTextAlignment(.trailing)
-            .foregroundStyle(.tint)
+            .foregroundStyle(.accent)
     }
 }
 
