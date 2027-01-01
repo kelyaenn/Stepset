@@ -159,6 +159,12 @@ extension ModelContext {
         ))
     }
 
+    /// Every working set of the history, oldest first.
+    var workingSets: [DatedSet] {
+        all(FetchDescriptor<PerformedSet>(predicate: #Predicate { !$0.isWarmup }, sortBy: [SortDescriptor(\.finishedAt)]))
+            .map(\.dated)
+    }
+
     /// The best working set of each workout on an exercise, oldest first.
     func bestSets(of name: String, before limit: Date = .distantFuture) -> [ExercisePoint] {
         let key = exerciseKey(name)
@@ -202,6 +208,24 @@ extension ModelContext {
         for program in missing { insert(ProgramRecord(program)) }
         return RestoreResult(programs: missing.count, workouts: importWorkouts(backup.workouts))
     }
+}
+
+/// What to train next: the routine's program and its session, given the history, newest first.
+func nextSession(
+    programs: [ProgramRecord], history: [WorkoutRecord], pinned: UUID?
+) -> (program: ProgramRecord, session: SessionPlan)? {
+    let id = pickRoutine(
+        pinned: pinned,
+        programs: programs.map { ($0.id, $0.name) },
+        recent: history.map { RecentProgram(id: $0.programID, name: $0.programName) }
+    )
+    guard let record = programs.first(where: { $0.id == id }) else { return nil }
+    let sessions = record.program.sessions
+    // Its own workouts when there are some, any matching name otherwise: imported history
+    // carries no program id.
+    let own = history.filter { $0.programID == id }
+    let names = (own.isEmpty ? history : own).map(\.sessionName)
+    return nextSessionIndex(in: sessions, recentNames: names).map { (record, sessions[$0]) }
 }
 
 private extension PerformedSet {

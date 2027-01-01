@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 enum AppTab: Hashable { case programs, stats, history, settings }
@@ -39,6 +40,18 @@ final class Router {
         Task { await RestAlerts.requestNotifications() }
     }
 
+    /// Starts the routine's next session, or goes back to the workout already running.
+    func startNext(with controller: WorkoutController, context: ModelContext) {
+        importRequest = nil
+        guard controller.state == nil else {
+            isSessionShown = true
+            return
+        }
+        tab = .programs
+        let next = nextSession(programs: context.programs, history: context.finishedWorkouts, pinned: Preferences.pinnedRoutine)
+        if let next { start(next.session, of: next.program, with: controller) }
+    }
+
     func showProgram(_ program: ProgramRecord) {
         importRequest = nil
         tab = .programs
@@ -53,11 +66,34 @@ final class Router {
         historyPath = [workout]
     }
 
-    func open(_ url: URL) {
+    /// A tap on a widget, or a file from another app.
+    func open(_ url: URL, workout: WorkoutController, context: ModelContext) {
+        if let link = WidgetLink(url) {
+            follow(link, workout: workout, context: context)
+            return
+        }
         do {
             importRequest = .text(try url.readUserFile())
         } catch {
             isFileErrorShown = true
+        }
+    }
+
+    private func follow(_ link: WidgetLink, workout: WorkoutController, context: ModelContext) {
+        importRequest = nil
+        isSessionShown = link == .workout && workout.state != nil
+        switch link {
+        case .workout, .programs:
+            tab = .programs
+        case .stats:
+            tab = .stats
+        case .history:
+            tab = .history
+            historyPath = []
+        case .record(let id):
+            tab = .history
+            // Deleted since the widget was drawn: the list is the next best place.
+            historyPath = context.finishedWorkouts.filter { $0.id == id }
         }
     }
 }

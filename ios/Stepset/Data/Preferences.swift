@@ -19,6 +19,7 @@ enum Preferences {
     }
 
     static var currentUnit: WeightUnit { UserDefaults.standard.string(forKey: unit).flatMap(WeightUnit.init) ?? .kg }
+    static var pinnedRoutine: UUID? { UserDefaults.standard.string(forKey: routineProgram).flatMap(UUID.init) }
     static var defaultRestSeconds: Int { UserDefaults.standard.integer(forKey: defaultRest) }
 
     static func isOn(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }

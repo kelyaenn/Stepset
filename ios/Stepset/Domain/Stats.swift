@@ -1,7 +1,7 @@
 import Foundation
 
 /// The best working set of one exercise in one finished workout.
-struct ExercisePoint: Hashable, Sendable, Identifiable {
+struct ExercisePoint: Codable, Hashable, Sendable, Identifiable {
     var finishedAt: Date
     var loadKg: Double?
     var reps: Int

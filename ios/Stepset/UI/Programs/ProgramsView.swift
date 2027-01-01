@@ -89,18 +89,7 @@ struct ProgramsView: View {
     /// The routine's next session; nothing while a workout is running.
     private var next: (program: ProgramRecord, session: SessionPlan)? {
         guard workout.state == nil else { return nil }
-        let id = pickRoutine(
-            pinned: pinnedRoutine.flatMap(UUID.init),
-            programs: programs.map { ($0.id, $0.name) },
-            recent: history.map { RecentProgram(id: $0.programID, name: $0.programName) }
-        )
-        guard let record = programs.first(where: { $0.id == id }) else { return nil }
-        let sessions = record.program.sessions
-        // Its own workouts when there are some, any matching name otherwise: imported history
-        // carries no program id.
-        let own = history.filter { $0.programID == id }
-        let names = (own.isEmpty ? history : own).map(\.sessionName)
-        return nextSessionIndex(in: sessions, recentNames: names).map { (record, sessions[$0]) }
+        return nextSession(programs: programs, history: history, pinned: pinnedRoutine.flatMap(UUID.init))
     }
 }
 

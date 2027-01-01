@@ -47,10 +47,6 @@ struct ProgressSheet: View {
     private func load() { points = context.bestSets(of: name) }
 }
 
-extension ExercisePoint {
-    func label(_ unit: WeightUnit) -> String { "\(loadWithUnit(loadKg, unit)) × \(reps)" }
-}
-
 /// Tap or slide to read a workout: its date and set sit above the line, the latest by default.
 private struct ProgressChart: View {
     let points: [ExercisePoint]

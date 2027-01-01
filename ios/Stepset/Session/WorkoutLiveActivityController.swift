@@ -13,7 +13,7 @@ final class WorkoutLiveActivityController {
     func sync(_ state: WorkoutState?) {
         let previous = pending
         let sessionName = state?.sessionName ?? ""
-        let content = state.map { ActivityContent(state: contentState(for: $0), staleDate: $0.rest?.endsAt) }
+        let content = state.map { ActivityContent(state: $0.activityContent(unit: Preferences.currentUnit), staleDate: $0.rest?.endsAt) }
         pending = Task {
             await previous?.value
             await Self.push(content, sessionName: sessionName)
@@ -41,15 +41,17 @@ final class WorkoutLiveActivityController {
             }
         }
     }
+}
 
-    private func contentState(for state: WorkoutState) -> WorkoutActivityAttributes.ContentState {
-        let run = state.current
-        return .init(
-            exerciseName: run?.name,
-            step: run?.stepLabel ?? "",
-            target: run?.targetLabel(unit: Preferences.currentUnit) ?? "",
-            rest: state.rest.map { $0.startedAt...$0.endsAt },
-            canCompleteSet: run?.needsReps == false
+extension WorkoutState {
+    /// The set to do and the rest, as the Live Activity and the workout widget show them.
+    func activityContent(unit: WeightUnit) -> WorkoutActivityAttributes.ContentState {
+        .init(
+            exerciseName: current?.name,
+            step: current?.stepLabel ?? "",
+            target: current?.targetLabel(unit: unit) ?? "",
+            rest: rest.map { $0.startedAt...$0.endsAt },
+            canCompleteSet: current?.needsReps == false
         )
     }
 }

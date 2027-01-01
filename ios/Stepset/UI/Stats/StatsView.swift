@@ -121,62 +121,27 @@ private struct TrendRow: View {
     let trend: ExerciseTrend
 
     private var isRising: Bool { trend.trend == .rising }
-    private var needsAttention: Bool { trend.trend == .stalled || trend.trend == .slipping }
+    private var needsAttention: Bool { trend.needsAttention }
 
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(trend.name).font(.headline)
                 if let last = trend.lastBest {
-                    Text(last.loadKg == nil ? "\(last.reps) \(String(localized: .repsShort))" : last.label(unit))
+                    Text(last.shortLabel(unit))
                         .font(.numeral(.subheadline))
                         .foregroundStyle(.secondary)
                 }
-                Text(qualifier)
+                Text(trend.verdict(unit))
                     .font(.footnote)
                     .foregroundStyle(isRising ? AnyShapeStyle(.tint) : needsAttention ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
             }
             Spacer()
             if trend.points.count >= 2 {
-                Sparkline(points: trend.points.suffix(8)).foregroundStyle(needsAttention ? Color.orange : .accentColor)
+                Sparkline(points: trend.points.suffix(8)).frame(width: 64, height: 32).foregroundStyle(needsAttention ? Color.orange : .accentColor)
             }
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-    }
-
-    private var qualifier: String {
-        switch trend.trend {
-        case .new:
-            return String(localized: .statsTrendNew)
-        case .rising:
-            if trend.deltaLoadKg > 0.01 { return String(localized: .statsLoadUp(formatLoad(trend.deltaLoadKg, unit), unit.label)) }
-            return String(localized: .statsRepsUp(trend.deltaReps))
-        case .stalled, .slipping:
-            if trend.behindLoadKg < -0.01 {
-                return String(localized: .statsLoadDown(formatLoad(-trend.behindLoadKg, unit), unit.label))
-            }
-            if trend.behindReps < 0 { return String(localized: .statsRepsDown(-trend.behindReps)) }
-            return trend.sessionsSinceBest == 0
-                ? String(localized: .statsBackAtBest)
-                : String(localized: .statsNoBestSessions(trend.sessionsSinceBest))
-        }
-    }
-}
-
-/// The recent best sets as a bare line; it dips exactly when the verdict does.
-private struct Sparkline: View {
-    let points: ArraySlice<ExercisePoint>
-
-    var body: some View {
-        Chart(Array(points.enumerated()), id: \.offset) { index, point in
-            LineMark(x: .value("", index), y: .value("", point.chartScore))
-                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-        }
-        .chartYScale(domain: .automatic(includesZero: false))
-        .chartXAxis(.hidden)
-        .chartYAxis(.hidden)
-        .frame(width: 64, height: 32)
-        .accessibilityHidden(true)
     }
 }

@@ -112,3 +112,35 @@ extension ExerciseRun {
         return String(localized: .setNumber((workingSets.firstIndex(of: set) ?? 0) + 1))
     }
 }
+
+extension ExercisePoint {
+    func label(_ unit: WeightUnit) -> String { "\(loadWithUnit(loadKg, unit)) × \(reps)" }
+
+    /// The same, but "12 reps" rather than "Bodyweight × 12".
+    func shortLabel(_ unit: WeightUnit) -> String {
+        loadKg == nil ? "\(reps) \(String(localized: .repsShort))" : label(unit)
+    }
+}
+
+extension ExerciseTrend {
+    var needsAttention: Bool { trend == .stalled || trend == .slipping }
+
+    /// "+7.5 kg", "3 workouts without a record".
+    func verdict(_ unit: WeightUnit) -> String {
+        switch trend {
+        case .new:
+            return String(localized: .statsTrendNew)
+        case .rising:
+            if deltaLoadKg > 0.01 { return String(localized: .statsLoadUp(formatLoad(deltaLoadKg, unit), unit.label)) }
+            return String(localized: .statsRepsUp(deltaReps))
+        case .stalled, .slipping:
+            if behindLoadKg < -0.01 {
+                return String(localized: .statsLoadDown(formatLoad(-behindLoadKg, unit), unit.label))
+            }
+            if behindReps < 0 { return String(localized: .statsRepsDown(-behindReps)) }
+            return sessionsSinceBest == 0
+                ? String(localized: .statsBackAtBest)
+                : String(localized: .statsNoBestSessions(sessionsSinceBest))
+        }
+    }
+}
